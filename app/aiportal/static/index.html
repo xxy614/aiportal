@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AIPortal Local UI</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 16px; max-width: 980px; }
+    h1 { margin: 0 0 8px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; flex: 1; min-width: 300px; }
+    label { display:block; font-size: 12px; color:#444; margin-top: 8px; }
+    input, textarea, button { width: 100%; box-sizing: border-box; }
+    input, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 8px; }
+    textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    button { margin-top: 10px; padding: 10px; border: 1px solid #333; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color:#111; border-color:#999; }
+    pre { background: #0b0b0b; color:#eaeaea; padding: 10px; border-radius: 10px; overflow:auto; }
+    .muted { color:#666; font-size: 12px; }
+    .pill { display:inline-block; padding: 2px 8px; border-radius: 999px; border:1px solid #ddd; font-size: 12px; margin-right: 6px; }
+    .hits { margin-top: 10px; }
+    .hit { border-top:1px solid #eee; padding-top: 8px; margin-top: 8px; }
+    .cite { font-family: ui-monospace, monospace; font-size: 12px; color:#333; }
+  </style>
+</head>
+<body>
+  <h1>AIPortal Local UI</h1>
+  <div class="muted">Endpoints used: <span class="pill">POST /ingest/text</span> <span class="pill">POST /search</span> <span class="pill">POST /chat</span></div>
+
+  <div class="row">
+    <div class="card">
+      <h2>1) Ingest Text</h2>
+      <div class="muted">Put a test document into OpenSearch so search/chat can work.</div>
+
+      <label>doc_id</label>
+      <input id="doc_id" value="handbook_2025_test" />
+
+      <label>owner</label>
+      <input id="owner" value="HR" />
+
+      <label>path</label>
+      <input id="path" value="handbook_2025.md" />
+
+      <label>content</label>
+      <textarea id="content">Overtime Policy: Non-exempt employees are paid 1.5x their regular rate for hours worked over 40 in a workweek. Overtime must be approved by a manager in advance.</textarea>
+
+      <button id="btn_fill" class="secondary">Fill Overtime Sample</button>
+      <button id="btn_ingest">Ingest</button>
+
+      <pre id="out_ingest">{}</pre>
+    </div>
+
+    <div class="card">
+      <h2>2) Search</h2>
+      <label>query</label>
+      <input id="q_search" value="overtime" />
+
+      <div class="row">
+        <div style="flex:1">
+          <label>size</label>
+          <input id="size" type="number" value="5" />
+        </div>
+        <div style="flex:1">
+          <label>return_content</label>
+          <input id="return_content" type="checkbox" checked />
+        </div>
+      </div>
+
+      <button id="btn_search">Search</button>
+      <pre id="out_search">{}</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h2>3) Chat (RAG + DeepSeek)</h2>
+    <label>question</label>
+    <input id="q_chat" value="Where is overtime policy mentioned?" />
+
+    <div class="row">
+      <div style="flex:1">
+        <label>top_k</label>
+        <input id="top_k" type="number" value="5" />
+      </div>
+      <div style="flex:1">
+        <label>use_llm</label>
+        <input id="use_llm" type="checkbox" checked />
+      </div>
+      <div style="flex:1">
+        <label>include_hits</label>
+        <input id="include_hits" type="checkbox" checked />
+      </div>
+    </div>
+
+    <button id="btn_chat">Chat</button>
+
+    <div class="hits" id="chat_render"></div>
+    <pre id="out_chat">{}</pre>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  async function api(path, payload) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    return data;
+  }
+
+  function pretty(obj) {
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function renderChat(data) {
+    const el = $("chat_render");
+    el.innerHTML = "";
+    if (!data) return;
+
+    const answer = document.createElement("div");
+    answer.innerHTML = `<div class="pill">${data.mode}</div><h3>Answer</h3><div>${escapeHtml(data.answer).replaceAll("\\n","<br>")}</div>`;
+    el.appendChild(answer);
+
+    if (data.citations && data.citations.length) {
+      const c = document.createElement("div");
+      c.innerHTML = `<h3>Citations</h3><div>${data.citations.map(x => `<span class="pill">${escapeHtml(x)}</span>`).join("")}</div>`;
+      el.appendChild(c);
+    }
+
+    if (data.hits && data.hits.length) {
+      const h = document.createElement("div");
+      h.innerHTML = `<h3>Evidence Hits</h3>`;
+      data.hits.forEach(hit => {
+        const d = document.createElement("div");
+        d.className = "hit"

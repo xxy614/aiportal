@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AIPortal</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#0f1733;
+      --text:#e9eeff;
+      --muted:#a7b3df;
+      --line:rgba(255,255,255,.10);
+      --brand:#7aa2ff;
+      --ok:#35d0a3;
+      --bad:#ff6b6b;
+      --warn:#ffd166;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1200px 600px at 10% 0%, rgba(122,162,255,.30), transparent 60%),
+        radial-gradient(1000px 700px at 90% 10%, rgba(53,208,163,.22), transparent 55%),
+        radial-gradient(900px 600px at 50% 100%, rgba(255,209,102,.12), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{ max-width:1100px; margin:0 auto; padding:22px 18px 40px; }
+    .top{
+      display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    .brand{ display:flex; gap:12px; align-items:center; }
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(122,162,255,.95), rgba(53,208,163,.9));
+      box-shadow: 0 14px 40px rgba(122,162,255,.18);
+    }
+    .title{ display:flex; flex-direction:column; line-height:1.1; }
+    .title h1{ margin:0; font-size:18px; letter-spacing:.2px; }
+    .title .sub{ color:var(--muted); font-size:12px; margin-top:2px; }
+
+    .bar{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+      padding:12px; border:1px solid var(--line); border-radius: var(--radius);
+      background: rgba(16,27,61,.55);
+      box-shadow: var(--shadow);
+      width:100%;
+    }
+    .field{ flex:1; min-width:240px; display:flex; flex-direction:column; gap:6px; }
+    .label{ color:var(--muted); font-size:12px; }
+    input, textarea{
+      width:100%;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(10,14,30,.55);
+      color:var(--text);
+      border-radius: 14px;
+      padding:10px 12px;
+      outline:none;
+    }
+    textarea{ min-height:98px; resize:vertical; }
+    input:focus, textarea:focus{
+      border-color: rgba(122,162,255,.55);
+      box-shadow: 0 0 0 4px rgba(122,162,255,.16);
+    }
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      display:inline-flex; align-items:center; gap:8px;
+      transition: transform .04s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .btn:hover{ background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(122,162,255,.95), rgba(53,208,163,.70));
+      border-color: rgba(122,162,255,.45);
+      color:#071022;
+      font-weight:800;
+    }
+    .btn.danger{
+      border-color: rgba(255,107,107,.35);
+      background: rgba(255,107,107,.10);
+    }
+    .pill{
+      padding:6px 10px; border-radius: 999px; font-size:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--muted);
+      display:inline-flex; align-items:center; gap:8px;
+    }
+    .dot{ width:8px; height:8px; border-radius:99px; background: var(--warn); }
+    .dot.ok{ background: var(--ok); }
+    .dot.bad{ background: var(--bad); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap:14px;
+      margin-top:14px;
+    }
+    .card{
+      border:1px solid var(--line);
+      background: rgba(16,27,61,.50);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      overflow:hidden;
+    }
+    .card h3{ margin:0 0 8px; font-size:14px; letter-spacing:.2px; }
+    .help{ color:var(--muted); font-size:12px; margin-bottom:10px; line-height:1.35; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+    .mini{ font-size:12px; color:var(--muted); }
+
+    .split{ display:grid; grid-template-columns: 1.1fr .9fr; gap:14px; margin-top:14px; }
+    @media (max-width: 980px){ .split{ grid-template-columns: 1fr; } }
+
+    .resultHead{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      margin-top:0;
+    }
+    .tabs{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .tab{
+      padding:8px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--muted);
+      cursor:pointer;
+      font-size:12px;
+    }
+    .tab.active{
+      color:#071022;
+      background: linear-gradient(135deg, rgba(122,162,255,.95), rgba(53,208,163,.70));
+      border-color: rgba(122,162,255,.45);
+      font-weight:800;
+    }
+    pre{
+      margin:0;
+      background: rgba(6,9,20,.65);
+      border:1px solid rgba(255,255,255,.10);
+      color:#dfe6ff;
+      padding:12px;
+      border-radius: 14px;
+      overflow:auto;
+      max-height: 420px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .hits{ display:flex; flex-direction:column; gap:10px; }
+    .hit{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(6,9,20,.35);
+      border-radius: 14px;
+      padding:12px;
+    }
+    .hitTop{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+    .hitMeta{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+      color:var(--muted); font-size:12px;
+    }
+    .badge{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--muted);
+      padding:4px 8px;
+      border-radius:999px;
+      font-size:12px;
+    }
+    .snip{ color:#e9eeff; font-size:13px; line-height:1.35; }
+
+    .spinner{
+      width:14px; height:14px;
+      border-radius: 99px;
+      border: 2px solid rgba(255,255,255,.25);
+      border-top-color: rgba(255,255,255,.90);
+      animation: spin .8s linear infinite;
+      display:none;
+    }
+    .loading .spinner{ display:inline-block; }
+    @keyframes spin{ to{ transform: rotate(360deg); } }
+
+    .toast{
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10,14,30,.92);
+      border: 1px solid rgba(255,255,255,.14);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      display:none;
+      max-width: 92vw;
+      font-size: 13px;
+    }
+    .toast.show{ display:block; }
+    code{
+      background: rgba(255,255,255,.08);
+      padding: 2px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.10);
+      color: #dfe6ff;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo"></div>
+        <div class="title">
+          <h1>AIPortal（本地测试控制台）</h1>
+          <div class="sub">建议流程：系统检查 → 提交并索引 → 执行搜索 → 生成回答</div>
+        </div>
+      </div>
+
+      <span class="pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">未检查</span>
+      </span>
+    </div>
+
+    <div class="bar">
+      <div class="field">
+        <div class="label">服务地址（FastAPI Base URL）</div>
+        <input id="baseUrl" value="http://127.0.0.1:8080" />
+      </div>
+
+      <button class="btn primary" id="btnHealth" onclick="health()">
+        <span class="spinner"></span>
+        系统检查
+      </button>
+
+      <button class="btn" onclick="fillSample()">载入示例</button>
+      <button class="btn danger" onclick="clearAll()">清空结果</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>1) 文档入库（提交并索引）</h3>
+        <div class="help">将内容写入 <b>数据库</b> 与 <b>OpenSearch</b>（接口：<code>/ingest/text</code>）。</div>
+
+        <div class="label">文档所属对象（用于权限/分组）</div>
+        <input id="ingOwner" value="user1" />
+
+        <div class="label" style="margin-top:10px;">文档来源标识（文件路径或唯一标识）</div>
+        <input id="ingPath" value="\\\\ROCKY\\\\SharedData\\\\contract_demo.txt" />
+
+        <div class="label" style="margin-top:10px;">文档正文内容</div>
+        <textarea id="ingContent">本合同第3条约定了付款期限为签署后30日内完成。如未按期付款，甲方有权暂停服务。</textarea>
+
+        <div class="row">
+          <button class="btn primary" id="btnIngest" onclick="ingest()">
+            <span class="spinner"></span>
+            提交并索引
+          </button>
+          <span class="mini">提示：入库后才可搜索/问答。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2) 检索（搜索）</h3>
+        <div class="help">按关键词/中文片段进行检索（接口：<code>/search</code>）。</div>
+
+        <div class="label">检索关键词</div>
+        <input id="sQuery" value="付款期限" />
+
+        <div class="label" style="margin-top:10px;">所属对象过滤（可选）</div>
+        <input id="sOwner" value="user1" />
+
+        <div class="label" style="margin-top:10px;">返回结果数量上限（推荐 5～10）</div>
+        <input id="sLimit" type="number" value="10" min="1" max="50" />
+
+        <div class="row">
+          <button class="btn primary" id="btnSearch" onclick="searchApi()">
+            <span class="spinner"></span>
+            执行搜索
+          </button>
+          <span class="mini">按相关度排序，仅返回最相关的前 N 条。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3) 问答（生成回答）</h3>
+        <div class="help">
+          调用 <code>/chat</code>。当前版本返回“检索依据”；后续可接入 LLM 输出自然语言答案与引用。
+        </div>
+
+        <div class="label">问题</div>
+        <input id="cQuery" value="合同里的付款期限是多久？" />
+
+        <div class="label" style="margin-top:10px;">所属对象过滤（可选）</div>
+        <input id="cOwner" value="user1" />
+
+        <div class="label" style="margin-top:10px;">参考文档数量（推荐 3～5）</div>
+        <input id="cRef" type="number" value="5" min="1" max="20" />
+
+        <div class="row">
+          <button class="btn primary" id="btnChat" onclick="chatApi()">
+            <span class="spinner"></span>
+            生成回答
+          </button>
+          <span class="mini">系统会先检索最相关的前 N 份文档作为依据。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <div class="resultHead">
+          <h3 style="margin:0;">结果</h3>
+          <div class="tabs">
+            <div class="tab active" id="tabPretty" onclick="setView('pretty')">摘要视图</div>
+            <div class="tab" id="tabJson" onclick="setView('json')">原始 JSON</div>
+          </div>
+        </div>
+        <div class="help" id="resultHint">准备就绪。建议先点“系统检查”。</div>
+
+        <div id="prettyView" class="hits"></div>
+        <pre id="jsonView" style="display:none;">Ready.</pre>
+      </div>
+
+      <div class="card">
+        <h3>快速指引</h3>
+        <div class="help">
+          ① <b>系统检查</b>：确认 OpenSearch 可用<br/>
+          ② <b>提交并索引</b>：写入一条内容（DB + OpenSearch）<br/>
+          ③ <b>执行搜索</b>：验证检索结果<br/>
+          ④ <b>生成回答</b>：查看引用依据（后续接入 LLM 可输出自然语言答案）
+        </div>
+
+        <div class="label">常用地址</div>
+        <div class="row">
+          <button class="btn" onclick="preset('http://127.0.0.1:8080')">127.0.0.1:8080</button>
+          <button class="btn" onclick="preset('http://localhost:8080')">localhost:8080</button>
+        </div>
+
+        <div class="label" style="margin-top:12px;">建议参数</div>
+        <div class="mini">
+          • 搜索：返回结果数量上限 5～10<br/>
+          • 问答：参考文档数量 3～5（更稳、更快）
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  let viewMode = "pretty";
+  let lastJson = null;
+
+  function base() {
+    return document.getElementById("baseUrl").value.replace(/\/+$/, "");
+  }
+
+  function preset(url){
+    document.getElementById("baseUrl").value = url;
+    toast("已设置服务地址：" + url);
+  }
+
+  function setLoading(btnId, loading){
+    const btn = document.getElementById(btnId);
+    if(!btn) return;
+    if(loading) btn.classList.add("loading");
+    else btn.classList.remove("loading");
+    btn.disabled = !!loading;
+    btn.style.opacity = loading ? 0.9 : 1;
+  }
+
+  function setStatus(kind, text){
+    const dot = document.getElementById("statusDot");
+    const t = document.getElementById("statusText");
+    dot.className = "dot" + (kind ? (" " + kind) : "");
+    t.textContent = text;
+  }
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(()=>el.classList.remove("show"), 2400);
+  }
+
+  async function callApi(path, method, bodyObj) {
+    const url = base() + path;
+    const opt = { method, headers: { "Content-Type": "application/json" } };
+    if (bodyObj !== undefined) opt.body = JSON.stringify(bodyObj);
+
+    const res = await fetch(url, opt);
+    const txt = await res.text();
+    let data;
+    try { data = txt ? JSON.parse(txt) : null; } catch { data = txt; }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} ${res.statusText}\n` + (typeof data === "string" ? data : JSON.stringify(data, null, 2)));
+    }
+    return data;
+  }
+
+  function setView(mode){
+    viewMode = mode;
+    document.getElementById("tabPretty").classList.toggle("active", mode==="pretty");
+    document.getElementById("tabJson").classList.toggle("active", mode==="json");
+    document.getElementById("prettyView").style.display = mode==="pretty" ? "flex" : "none";
+    document.getElementById("jsonView").style.display = mode==="json" ? "block" : "none";
+    render(lastJson);
+  }
+
+  function clearAll(){
+    document.getElementById("prettyView").innerHTML = "";
+    document.getElementById("jsonView").textContent = "Ready.";
+    document.getElementById("resultHint").textContent = "准备就绪。建议先点“系统检查”。";
+    lastJson = null;
+    toast("已清空结果");
+  }
+
+  function fillSample(){
+    document.getElementById("ingOwner").value = "user1";
+    document.getElementById("ingPath").value = "\\\\ROCKY\\\\SharedData\\\\contract_demo.txt";
+    document.getElementById("ingContent").value =
+      "本合同第3条约定了付款期限为签署后30日内完成。\n如未按期付款，甲方有权暂停服务。";
+    document.getElementById("sQuery").value = "付款期限";
+    document.getElementById("sOwner").value = "user1";
+    document.getElementById("sLimit").value = "10";
+    document.getElementById("cQuery").value = "合同里的付款期限是多久？";
+    document.getElementById("cOwner").value = "user1";
+    document.getElementById("cRef").value = "5";
+    toast("已载入示例");
+  }
+
+  function escapeHtml(s){
+    return (s ?? "").toString()
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+
+  function render(json){
+    lastJson = json;
+    const hint = document.getElementById("resultHint");
+    const pretty = document.getElementById("prettyView");
+    const raw = document.getElementById("jsonView");
+
+    if (!json){
+      hint.textContent = "准备就绪。建议先点“系统检查”。";
+      pretty.innerHTML = "";
+      raw.textContent = "Ready.";
+      return;
+    }
+
+    raw.textContent = (typeof json === "string") ? json : JSON.stringify(json, null, 2);
+    pretty.innerHTML = "";
+
+    if (json && typeof json === "object" && json.hits && Array.isArray(json.hits)){
+      const total = json.total ?? json.hits.length;
+      hint.textContent = `返回 ${json.hits.length} 条（总计：${total}）。`;
+      if (json.hits.length === 0){
+        pretty.innerHTML = `<div class="mini">未检索到结果。请先“提交并索引”，或更换关键词。</div>`;
+        return;
+      }
+      json.hits.forEach((h, idx)=>{
+        const div = document.createElement("div");
+        div.className = "hit";
+        div.innerHTML = `
+          <div class="hitTop">
+            <div class="hitMeta">
+              <span class="badge">#${idx+1}</span>
+              <span class="badge">相关度: ${Number(h.score ?? 0).toFixed(3)}</span>
+              ${h.owner ? `<span class="badge">所属: ${escapeHtml(h.owner)}</span>` : ``}
+            </div>
+            ${h.doc_id ? `<span class="badge">doc_id: ${escapeHtml(h.doc_id)}</span>` : ``}
+          </div>
+          ${h.path ? `<div class="mini" style="margin-bottom:6px;">来源：${escapeHtml(h.path)}</div>` : ``}
+          <div class="snip">${escapeHtml(h.snippet ?? "")}</div>
+        `;
+        pretty.appendChild(div);
+      });
+      return;
+    }
+
+    hint.textContent = "已收到响应（详情见“原始 JSON”）。";
+    pretty.innerHTML = `<div class="mini">如果这是问答结果，后续接入 LLM 可输出自然语言答案与引用。</div>`;
+  }
+
+  async function health(){
+    setLoading("btnHealth", true);
+    try{
+      const data = await callApi("/health/opensearch", "GET");
+      setStatus("ok", "OpenSearch 正常");
+      toast("系统检查通过");
+      render(data);
+    }catch(e){
+      setStatus("bad", "检查失败");
+      render(String(e));
+    }finally{
+      setLoading("btnHealth", false);
+    }
+  }
+
+  async function ingest(){
+    setLoading("btnIngest", true);
+    try{
+      const body = {
+        owner: document.getElementById("ingOwner").value,
+        path: document.getElementById("ingPath").value,
+        content: document.getElementById("ingContent").value,
+      };
+      const data = await callApi("/ingest/text", "POST", body);
+      toast("已提交并索引");
+      render(data);
+    }catch(e){
+      render(String(e));
+    }finally{
+      setLoading("btnIngest", false);
+    }
+  }
+
+  async function searchApi(){
+    setLoading("btnSearch", true);
+    try{
+      const owner = document.getElementById("sOwner").value.trim();
+      const body = {
+        query: document.getElementById("sQuery").value,
+        owner: owner || null,
+        size: Number(document.getElementById("sLimit").value || 10),
+        from: 0
+      };
+      const data = await callApi("/search", "POST", body);
+      toast("搜索完成");
+      render(data);
+    }catch(e){
+      render(String(e));
+    }finally{
+      setLoading("btnSearch", false);
+    }
+  }
+
+  async function chatApi(){
+    setLoading("btnChat", true);
+    try{
+      const owner = document.getElementById("cOwner").value.trim();
+      const body = {
+        query: document.getElementById("cQuery").value,
+        owner: owner || null,
+        top_k: Number(document.getElementById("cRef").value || 5),
+      };
+      const data = await callApi("/chat", "POST", body);
+      toast("已返回参考依据");
+      render(data);
+    }catch(e){
+      render(String(e));
+    }finally{
+      setLoading("btnChat", false);
+    }
+  }
+</script>
+</body>
+</html>
