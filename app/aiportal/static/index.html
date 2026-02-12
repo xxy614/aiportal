@@ -5,136 +5,618 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>AIPortal Local UI</title>
   <style>
-    body { font-family: system-ui, Arial; margin: 16px; max-width: 980px; }
-    h1 { margin: 0 0 8px; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; flex: 1; min-width: 300px; }
-    label { display:block; font-size: 12px; color:#444; margin-top: 8px; }
-    input, textarea, button { width: 100%; box-sizing: border-box; }
-    input, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 8px; }
-    textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    button { margin-top: 10px; padding: 10px; border: 1px solid #333; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
-    button.secondary { background: #fff; color:#111; border-color:#999; }
-    pre { background: #0b0b0b; color:#eaeaea; padding: 10px; border-radius: 10px; overflow:auto; }
-    .muted { color:#666; font-size: 12px; }
-    .pill { display:inline-block; padding: 2px 8px; border-radius: 999px; border:1px solid #ddd; font-size: 12px; margin-right: 6px; }
-    .hits { margin-top: 10px; }
-    .hit { border-top:1px solid #eee; padding-top: 8px; margin-top: 8px; }
-    .cite { font-family: ui-monospace, monospace; font-size: 12px; color:#333; }
+    :root {
+      --bg:#080c18;
+      --bg2:#0d1328;
+      --panel:rgba(18,24,46,.88);
+      --line:rgba(152,178,255,.2);
+      --line-soft:rgba(152,178,255,.12);
+      --txt:#e9efff;
+      --muted:#9fb0d8;
+      --accent:#6ea8ff;
+      --accent2:#4ef0c6;
+      --danger:#ff7689;
+      --ok:#1fca93;
+      --radius:16px;
+      --shadow:0 16px 40px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--txt);
+      font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+      background:
+        radial-gradient(900px 460px at 10% -10%, rgba(110,168,255,.28), transparent 60%),
+        radial-gradient(850px 520px at 100% 0%, rgba(78,240,198,.15), transparent 58%),
+        linear-gradient(145deg, var(--bg), var(--bg2));
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 18px 34px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 23px; letter-spacing: .3px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line-soft);
+      background: rgba(121,148,225,.11);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #f5ad42; }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      backdrop-filter: blur(4px);
+    }
+    .section-title { margin: 0 0 6px; font-size: 16px; }
+    .helper { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+    label { display: block; margin-top: 8px; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(7,11,24,.78);
+      color: var(--txt);
+      border-radius: 12px;
+      padding: 10px 11px;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: rgba(110,168,255,.7);
+      box-shadow: 0 0 0 3px rgba(110,168,255,.2);
+    }
+    textarea {
+      min-height: 118px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .actions { display: flex; gap: 8px; margin-top: 11px; }
+    .btn {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 11px;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, rgba(110,168,255,.78), rgba(78,240,198,.42));
+      transition: transform .06s ease, opacity .15s ease;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+    .btn.secondary {
+      background: rgba(121,148,225,.16);
+      color: var(--txt);
+      border-color: var(--line-soft);
+      font-weight: 500;
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      display: none;
+      animation: spin .8s linear infinite;
+    }
+    .btn.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { margin-top: 14px; }
+    .tabs { display: flex; gap: 8px; align-items: center; }
+    .tab {
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      background: rgba(121,148,225,.1);
+    }
+    .tab.active {
+      color: #0c1835;
+      border-color: transparent;
+      background: linear-gradient(135deg, rgba(110,168,255,.95), rgba(78,240,198,.85));
+      font-weight: 700;
+    }
+    pre {
+      margin: 0;
+      background: rgba(5,8,19,.85);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 12px;
+      color: #d6e4ff;
+      overflow: auto;
+      max-height: 420px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-grid { display: grid; gap: 10px; margin-top: 10px; }
+    .item {
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 11px;
+      background: rgba(8,12,28,.62);
+    }
+    .item h4 { margin: 0 0 7px; font-size: 14px; }
+    .answer { line-height: 1.5; font-size: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-family: ui-monospace, monospace;
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      background: rgba(121,148,225,.12);
+    }
+    details { border-top: 1px solid var(--line-soft); margin-top: 8px; padding-top: 8px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    .error {
+      display: none;
+      margin-top: 10px;
+      border: 1px solid rgba(255,118,137,.5);
+      background: rgba(255,118,137,.12);
+      color: #ffd8de;
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: rgba(5,8,19,.94);
+      border: 1px solid var(--line);
+      color: var(--txt);
+      padding: 9px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 999;
+      font-size: 12px;
+    }
+    .toast.show { display: block; }
+    .hide { display: none; }
+    .footer-mini { margin-top: 8px; color: var(--muted); font-size: 11px; }
+    @media (max-width: 800px) { .row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <h1>AIPortal Local UI</h1>
-  <div class="muted">Endpoints used: <span class="pill">POST /ingest/text</span> <span class="pill">POST /search</span> <span class="pill">POST /chat</span></div>
-
-  <div class="row">
-    <div class="card">
-      <h2>1) Ingest Text</h2>
-      <div class="muted">Put a test document into OpenSearch so search/chat can work.</div>
-
-      <label>doc_id</label>
-      <input id="doc_id" value="handbook_2025_test" />
-
-      <label>owner</label>
-      <input id="owner" value="HR" />
-
-      <label>path</label>
-      <input id="path" value="handbook_2025.md" />
-
-      <label>content</label>
-      <textarea id="content">Overtime Policy: Non-exempt employees are paid 1.5x their regular rate for hours worked over 40 in a workweek. Overtime must be approved by a manager in advance.</textarea>
-
-      <button id="btn_fill" class="secondary">Fill Overtime Sample</button>
-      <button id="btn_ingest">Ingest</button>
-
-      <pre id="out_ingest">{}</pre>
-    </div>
-
-    <div class="card">
-      <h2>2) Search</h2>
-      <label>query</label>
-      <input id="q_search" value="overtime" />
-
-      <div class="row">
-        <div style="flex:1">
-          <label>size</label>
-          <input id="size" type="number" value="5" />
-        </div>
-        <div style="flex:1">
-          <label>return_content</label>
-          <input id="return_content" type="checkbox" checked />
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>AIPortal Console</h1>
+        <div class="muted">Modern local UI for ingest, search, and RAG chat</div>
+        <div class="meta">
+          <span class="pill">UI Version: <strong id="ui_ver"></strong></span>
+          <span class="pill">Base URL: <span id="base_url_badge"></span></span>
+          <span class="pill">POST /ingest/text</span>
+          <span class="pill">POST /search</span>
+          <span class="pill">POST /chat</span>
         </div>
       </div>
-
-      <button id="btn_search">Search</button>
-      <pre id="out_search">{}</pre>
+      <span class="pill" id="status_pill"><span class="dot" id="status_dot"></span><span id="status_text">Idle</span></span>
     </div>
-  </div>
 
-  <div class="card" style="margin-top:12px;">
-    <h2>3) Chat (RAG + DeepSeek)</h2>
-    <label>question</label>
-    <input id="q_chat" value="Where is overtime policy mentioned?" />
+    <div class="panel">
+      <h2 class="section-title">Backend</h2>
+      <label>baseUrl</label>
+      <input id="base_url" value="http://127.0.0.1:8000" />
+      <div class="helper">All API calls are sent to: <code id="base_url_preview"></code></div>
+      <div class="actions">
+        <button id="btn_fill" class="btn secondary"><span class="spinner"></span>Fill Sample</button>
+      </div>
+    </div>
 
-    <div class="row">
-      <div style="flex:1">
-        <label>top_k</label>
-        <input id="top_k" type="number" value="5" />
+    <div class="grid">
+      <div class="panel">
+        <h2 class="section-title">1) Ingest</h2>
+        <p class="helper">Store a test document (DB + OpenSearch) before searching/chatting.</p>
+
+        <label>doc_id</label>
+        <input id="doc_id" value="handbook_2025_test" />
+
+        <label>owner</label>
+        <input id="owner" value="HR" />
+
+        <label>path</label>
+        <input id="path" value="handbook_2025.md" />
+
+        <label>content</label>
+        <textarea id="content">Overtime Policy: Non-exempt employees are paid 1.5x their regular rate for hours worked over 40 in a workweek. Overtime must be approved by a manager in advance.</textarea>
+
+        <div class="actions">
+          <button id="btn_ingest" class="btn"><span class="spinner"></span>Ingest</button>
+        </div>
+        <pre id="out_ingest" class="hide">{}</pre>
       </div>
-      <div style="flex:1">
-        <label>use_llm</label>
-        <input id="use_llm" type="checkbox" checked />
+
+      <div class="panel">
+        <h2 class="section-title">2) Search</h2>
+        <p class="helper">Retrieve top matching content. Expand cards to view full content if returned.</p>
+
+        <label>query</label>
+        <input id="q_search" value="overtime" />
+
+        <div class="row">
+          <div>
+            <label>size</label>
+            <input id="size" type="number" value="5" />
+          </div>
+          <div>
+            <label>return_content</label>
+            <input id="return_content" type="checkbox" checked />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btn_search" class="btn"><span class="spinner"></span>Search</button>
+        </div>
+        <pre id="out_search" class="hide">{}</pre>
       </div>
-      <div style="flex:1">
+
+      <div class="panel">
+        <h2 class="section-title">3) Chat</h2>
+        <p class="helper">RAG answer generated from retrieved evidence (DeepSeek).</p>
+
+        <label>question</label>
+        <input id="q_chat" value="Where is overtime policy mentioned?" />
+
+        <div class="row">
+          <div>
+            <label>top_k</label>
+            <input id="top_k" type="number" value="5" />
+          </div>
+          <div>
+            <label>use_llm</label>
+            <input id="use_llm" type="checkbox" checked />
+          </div>
+        </div>
         <label>include_hits</label>
         <input id="include_hits" type="checkbox" checked />
+
+        <div class="actions">
+          <button id="btn_chat" class="btn"><span class="spinner"></span>Chat</button>
+        </div>
+        <pre id="out_chat" class="hide">{}</pre>
       </div>
     </div>
 
-    <button id="btn_chat">Chat</button>
-
-    <div class="hits" id="chat_render"></div>
-    <pre id="out_chat">{}</pre>
+    <div class="panel results">
+      <div class="topbar" style="margin:0 0 8px;">
+        <h2 class="section-title" style="margin:0;">Results</h2>
+        <div class="tabs">
+          <button class="tab active" id="tab_pretty">Pretty View</button>
+          <button class="tab" id="tab_raw">Raw JSON</button>
+          <button class="tab" id="btn_copy_json">Copy JSON</button>
+        </div>
+      </div>
+      <div class="error" id="error_box"></div>
+      <div id="pretty_panel" class="result-grid">
+        <div id="chat_render"></div>
+        <div id="search_render"></div>
+      </div>
+      <pre id="raw_panel" class="hide">{}</pre>
+      <div class="footer-mini">Tip: pretty view focuses on readability; raw tab shows exact API payload.</div>
+    </div>
   </div>
 
-<script>
-  const $ = (id) => document.getElementById(id);
+  <div class="toast" id="toast"></div>
 
-  async function api(path, payload) {
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const text = await res.text();
-    let data;
-    try { data = JSON.parse(text); } catch { data = { raw: text }; }
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${text}`);
-    return data;
+<script>
+  // Bump this when you change the file to help avoid "304 Not Modified" confusion
+  const UI_VERSION = "2026-02-12.1";
+  document.getElementById("ui_ver").textContent = UI_VERSION;
+
+  const $ = (id) => document.getElementById(id);
+  let latestJson = {};
+
+  function getBaseUrl() {
+    return ($("base_url").value || "http://127.0.0.1:8000").replace(/\/+$/, "");
   }
+
+  function syncBaseUrlUi() {
+    const b = getBaseUrl();
+    $("base_url_badge").textContent = b;
+    $("base_url_preview").textContent = b;
+  }
+
+  function setStatus(kind, text) {
+    const dot = $("status_dot");
+    dot.className = "dot" + (kind ? ` ${kind}` : "");
+    $("status_text").textContent = text;
+  }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function showError(msg) {
+    const el = $("error_box");
+    if (!msg) {
+      el.style.display = "none";
+      el.textContent = "";
+      return;
+    }
+    el.style.display = "block";
+    el.textContent = msg;
+  }
+
+  function setLoading(btnId, loading) {
+    const btn = $(btnId);
+    if (!btn) return;
+    btn.disabled = !!loading;
+    btn.classList.toggle("loading", !!loading);
+  }
+
+  $("base_url").addEventListener("input", syncBaseUrlUi);
+  syncBaseUrlUi();
 
   function pretty(obj) {
     return JSON.stringify(obj, null, 2);
   }
 
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function setRaw(data) {
+    latestJson = data ?? {};
+    $("raw_panel").textContent = pretty(latestJson);
+  }
+
+  async function api(path, payload) {
+    // cache buster to avoid stale responses while developing
+    const url = `${getBaseUrl()}${path}?_ts=${Date.now()}`;
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+    if (!res.ok) {
+      throw new Error(`${res.status} ${res.statusText}\n${text}`);
+    }
+    return data;
+  }
+
+  function renderSearch(data) {
+    const el = $("search_render");
+    el.innerHTML = "";
+    if (!data || !Array.isArray(data.hits)) return;
+
+    const head = document.createElement("div");
+    head.className = "item";
+    head.innerHTML = `<h4>Search Hits (${data.hits.length}/${data.total ?? data.hits.length})</h4><div class="muted">Sorted by relevance score.</div>`;
+    el.appendChild(head);
+
+    data.hits.forEach((hit, i) => {
+      const d = document.createElement("div");
+      d.className = "item";
+      d.innerHTML = `
+        <h4>#${i + 1} — score=${escapeHtml((hit.score ?? 0).toFixed ? hit.score.toFixed(4) : hit.score)}</h4>
+        <div class="muted">${escapeHtml(hit.owner || "")} • ${escapeHtml(hit.path || "")} • ${escapeHtml(hit.doc_id || "")}</div>
+        <div class="answer"><b>Snippet:</b> ${escapeHtml(hit.snippet || "")}</div>
+        ${hit.content ? `<details><summary>Show full content</summary><pre>${escapeHtml(hit.content)}</pre></details>` : ""}
+      `;
+      el.appendChild(d);
+    });
+  }
+
   function renderChat(data) {
     const el = $("chat_render");
     el.innerHTML = "";
-    if (!data) return;
+    if (!data || typeof data !== "object") return;
 
-    const answer = document.createElement("div");
-    answer.innerHTML = `<div class="pill">${data.mode}</div><h3>Answer</h3><div>${escapeHtml(data.answer).replaceAll("\\n","<br>")}</div>`;
-    el.appendChild(answer);
+    const card = document.createElement("div");
+    card.className = "item";
+    card.innerHTML = `
+      <h4>Answer <span class="pill">${escapeHtml(data.mode || "rag")}</span></h4>
+      <div class="answer">${escapeHtml(data.answer || "").replaceAll("\\n", "<br>")}</div>
+    `;
 
-    if (data.citations && data.citations.length) {
-      const c = document.createElement("div");
-      c.innerHTML = `<h3>Citations</h3><div>${data.citations.map(x => `<span class="pill">${escapeHtml(x)}</span>`).join("")}</div>`;
-      el.appendChild(c);
+    if (Array.isArray(data.citations) && data.citations.length) {
+      const chips = document.createElement("div");
+      chips.className = "chips";
+      chips.innerHTML = data.citations.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join("");
+      card.appendChild(chips);
     }
 
-    if (data.hits && data.hits.length) {
-      const h = document.createElement("div");
-      h.innerHTML = `<h3>Evidence Hits</h3>`;
+    if (Array.isArray(data.hits) && data.hits.length) {
+      const evidence = document.createElement("details");
+      evidence.innerHTML = `<summary>Evidence (${data.hits.length})</summary>`;
       data.hits.forEach(hit => {
         const d = document.createElement("div");
-        d.className = "hit"
+        d.className = "item";
+        d.style.marginTop = "8px";
+        d.innerHTML = `
+          <div class="muted">${escapeHtml(hit.cite || "")} • score=${escapeHtml(hit.score ?? "")}</div>
+          <div class="muted">${escapeHtml(hit.owner || "")} • ${escapeHtml(hit.path || "")} • ${escapeHtml(hit.doc_id || "")}</div>
+          <div class="answer"><b>Snippet:</b> ${escapeHtml(hit.snippet || "")}</div>
+        `;
+        evidence.appendChild(d);
+      });
+      card.appendChild(evidence);
+    }
+
+    el.appendChild(card);
+  }
+
+  function showPretty() {
+    $("tab_pretty").classList.add("active");
+    $("tab_raw").classList.remove("active");
+    $("pretty_panel").classList.remove("hide");
+    $("raw_panel").classList.add("hide");
+  }
+
+  function showRaw() {
+    $("tab_raw").classList.add("active");
+    $("tab_pretty").classList.remove("active");
+    $("raw_panel").classList.remove("hide");
+    $("pretty_panel").classList.add("hide");
+  }
+
+  $("tab_pretty").onclick = showPretty;
+  $("tab_raw").onclick = showRaw;
+  $("btn_copy_json").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("raw_panel").textContent || "{}");
+      toast("JSON copied");
+    } catch {
+      toast("Copy failed");
+    }
+  };
+
+  // --- Button bindings ---
+
+  $("btn_fill").onclick = () => {
+    $("doc_id").value = "handbook_2025_test";
+    $("owner").value = "HR";
+    $("path").value = "handbook_2025.md";
+    $("content").value =
+      "Overtime Policy: Non-exempt employees are paid 1.5x their regular rate for hours worked over 40 in a workweek. " +
+      "Overtime must be approved by a manager in advance.";
+
+    $("q_search").value = "overtime";
+    $("q_chat").value = "Where is overtime policy mentioned?";
+    toast("Sample loaded");
+  };
+
+  $("btn_ingest").onclick = async () => {
+    showError("");
+    setLoading("btn_ingest", true);
+    $("out_ingest").textContent = "Loading...";
+    try {
+      const payload = {
+        owner: $("owner").value,
+        path: $("path").value,
+        content: $("content").value,
+      };
+      const data = await api("/ingest/text", payload);
+      $("out_ingest").textContent = pretty(data);
+      setRaw(data);
+      renderSearch({ hits: [], total: 0 });
+      renderChat({ mode: "ingest", answer: "Ingest completed.", citations: [], hits: [] });
+      setStatus("ok", "Connected");
+      toast("Ingest success");
+    } catch (e) {
+      $("out_ingest").textContent = String(e);
+      showError(String(e));
+      setStatus("err", "Error");
+    } finally {
+      setLoading("btn_ingest", false);
+    }
+  };
+
+  $("btn_search").onclick = async () => {
+    showError("");
+    setLoading("btn_search", true);
+    $("out_search").textContent = "Loading...";
+    $("search_render").innerHTML = "";
+    $("chat_render").innerHTML = "";
+    try {
+      const payload = {
+        query: $("q_search").value,
+        owner: $("owner").value || null,
+        size: Number($("size").value || 5),
+        from: 0,
+        return_content: $("return_content").checked,
+      };
+      const data = await api("/search", payload);
+      renderSearch(data);
+      $("out_search").textContent = pretty(data);
+      setRaw(data);
+      showPretty();
+      setStatus("ok", "Connected");
+    } catch (e) {
+      $("out_search").textContent = String(e);
+      showError(String(e));
+      setStatus("err", "Error");
+    } finally {
+      setLoading("btn_search", false);
+    }
+  };
+
+  $("btn_chat").onclick = async () => {
+    showError("");
+    setLoading("btn_chat", true);
+    $("out_chat").textContent = "Loading...";
+    $("chat_render").innerHTML = "";
+    $("search_render").innerHTML = "";
+    try {
+      const payload = {
+        question: $("q_chat").value,
+        owner: $("owner").value || null,
+        top_k: Number($("top_k").value || 5),
+        use_llm: $("use_llm").checked,
+        include_hits: $("include_hits").checked,
+      };
+      const data = await api("/chat", payload);
+      renderChat(data);
+      $("out_chat").textContent = pretty(data);
+      setRaw(data);
+      showPretty();
+      setStatus("ok", "Connected");
+    } catch (e) {
+      $("out_chat").textContent = String(e);
+      showError(String(e));
+      setStatus("err", "Error");
+    } finally {
+      setLoading("btn_chat", false);
+    }
+  };
+</script>
+</body>
+</html>

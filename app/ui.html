@@ -153,7 +153,7 @@
       padding:12px;
       border-radius: 14px;
       overflow:auto;
-      max-height: 420px;
+      max-height: 520px;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -178,6 +178,13 @@
       font-size:12px;
     }
     .snip{ color:#e9eeff; font-size:13px; line-height:1.35; }
+    .answer{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(6,9,20,.35);
+      border-radius: 14px;
+      padding:12px;
+      line-height:1.5;
+    }
 
     .spinner{
       width:14px; height:14px;
@@ -206,6 +213,7 @@
       font-size: 13px;
     }
     .toast.show{ display:block; }
+
     code{
       background: rgba(255,255,255,.08);
       padding: 2px 6px;
@@ -223,7 +231,7 @@
         <div class="logo"></div>
         <div class="title">
           <h1>AIPortal（本地测试控制台）</h1>
-          <div class="sub">建议流程：系统检查 → 提交并索引 → 执行搜索 → 生成回答</div>
+          <div class="sub">建议流程：系统检查 → 提交并索引 → 执行搜索 → 生成回答（DeepSeek RAG）</div>
         </div>
       </div>
 
@@ -236,7 +244,7 @@
     <div class="bar">
       <div class="field">
         <div class="label">服务地址（FastAPI Base URL）</div>
-        <input id="baseUrl" value="http://127.0.0.1:8080" />
+        <input id="baseUrl" value="http://127.0.0.1:8000" />
       </div>
 
       <button class="btn primary" id="btnHealth" onclick="health()">
@@ -246,18 +254,22 @@
 
       <button class="btn" onclick="fillSample()">载入示例</button>
       <button class="btn danger" onclick="clearAll()">清空结果</button>
+
+      <span class="pill" title="为了避免 304 缓存，本页会对每次请求追加时间戳">
+        UI Version: <span id="uiVer">2026-02-06.1</span>
+      </span>
     </div>
 
     <div class="grid">
       <div class="card">
         <h3>1) 文档入库（提交并索引）</h3>
-        <div class="help">将内容写入 <b>数据库</b> 与 <b>OpenSearch</b>（接口：<code>/ingest/text</code>）。</div>
+        <div class="help">将内容写入 OpenSearch（接口：<code>/ingest/text</code>）。</div>
 
         <div class="label">文档所属对象（用于权限/分组）</div>
         <input id="ingOwner" value="user1" />
 
         <div class="label" style="margin-top:10px;">文档来源标识（文件路径或唯一标识）</div>
-        <input id="ingPath" value="\\\\ROCKY\\\\SharedData\\\\contract_demo.txt" />
+        <input id="ingPath" value="\\ROCKY\\SharedData\\contract_demo.txt" />
 
         <div class="label" style="margin-top:10px;">文档正文内容</div>
         <textarea id="ingContent">本合同第3条约定了付款期限为签署后30日内完成。如未按期付款，甲方有权暂停服务。</textarea>
@@ -281,8 +293,21 @@
         <div class="label" style="margin-top:10px;">所属对象过滤（可选）</div>
         <input id="sOwner" value="user1" />
 
-        <div class="label" style="margin-top:10px;">返回结果数量上限（推荐 5～10）</div>
-        <input id="sLimit" type="number" value="10" min="1" max="50" />
+        <div class="row" style="margin-top:10px;">
+          <div style="flex:1; min-width:200px;">
+            <div class="label">返回结果数量上限（推荐 5～10）</div>
+            <input id="sLimit" type="number" value="10" min="1" max="50" />
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <div class="label">返回全文 content（RAG 需要）</div>
+            <div class="row" style="margin-top:6px;">
+              <label class="pill" style="cursor:pointer;">
+                <input id="sReturnContent" type="checkbox" checked style="width:auto; margin-right:8px;">
+                return_content=true
+              </label>
+            </div>
+          </div>
+        </div>
 
         <div class="row">
           <button class="btn primary" id="btnSearch" onclick="searchApi()">
@@ -294,26 +319,44 @@
       </div>
 
       <div class="card">
-        <h3>3) 问答（生成回答）</h3>
+        <h3>3) 问答（DeepSeek RAG）</h3>
         <div class="help">
-          调用 <code>/chat</code>。当前版本返回“检索依据”；后续可接入 LLM 输出自然语言答案与引用。
+          调用 <code>/chat</code>：先检索，再由 DeepSeek 生成答案，并返回引用与证据（hits）。
         </div>
 
-        <div class="label">问题</div>
-        <input id="cQuery" value="合同里的付款期限是多久？" />
+        <div class="label">问题（question）</div>
+        <input id="cQuestion" value="合同里的付款期限是多久？" />
 
         <div class="label" style="margin-top:10px;">所属对象过滤（可选）</div>
         <input id="cOwner" value="user1" />
 
-        <div class="label" style="margin-top:10px;">参考文档数量（推荐 3～5）</div>
-        <input id="cRef" type="number" value="5" min="1" max="20" />
+        <div class="row" style="margin-top:10px;">
+          <div style="flex:1; min-width:200px;">
+            <div class="label">参考文档数量 top_k（推荐 3～5）</div>
+            <input id="cTopK" type="number" value="5" min="1" max="20" />
+          </div>
+
+          <div style="flex:1; min-width:200px;">
+            <div class="label">use_llm / include_hits</div>
+            <div class="row" style="margin-top:6px;">
+              <label class="pill" style="cursor:pointer;">
+                <input id="cUseLLM" type="checkbox" checked style="width:auto; margin-right:8px;">
+                use_llm
+              </label>
+              <label class="pill" style="cursor:pointer;">
+                <input id="cIncludeHits" type="checkbox" checked style="width:auto; margin-right:8px;">
+                include_hits
+              </label>
+            </div>
+          </div>
+        </div>
 
         <div class="row">
           <button class="btn primary" id="btnChat" onclick="chatApi()">
             <span class="spinner"></span>
             生成回答
           </button>
-          <span class="mini">系统会先检索最相关的前 N 份文档作为依据。</span>
+          <span class="mini">更稳：top_k=3～5。更快：减少 top_k。</span>
         </div>
       </div>
     </div>
@@ -337,21 +380,21 @@
         <h3>快速指引</h3>
         <div class="help">
           ① <b>系统检查</b>：确认 OpenSearch 可用<br/>
-          ② <b>提交并索引</b>：写入一条内容（DB + OpenSearch）<br/>
+          ② <b>提交并索引</b>：写入内容<br/>
           ③ <b>执行搜索</b>：验证检索结果<br/>
-          ④ <b>生成回答</b>：查看引用依据（后续接入 LLM 可输出自然语言答案）
+          ④ <b>生成回答</b>：DeepSeek 基于检索结果生成答案与引用
         </div>
 
         <div class="label">常用地址</div>
         <div class="row">
-          <button class="btn" onclick="preset('http://127.0.0.1:8080')">127.0.0.1:8080</button>
-          <button class="btn" onclick="preset('http://localhost:8080')">localhost:8080</button>
+          <button class="btn" onclick="preset('http://127.0.0.1:8000')">127.0.0.1:8000</button>
+          <button class="btn" onclick="preset('http://localhost:8000')">localhost:8000</button>
         </div>
 
-        <div class="label" style="margin-top:12px;">建议参数</div>
+        <div class="label" style="margin-top:12px;">提示</div>
         <div class="mini">
-          • 搜索：返回结果数量上限 5～10<br/>
-          • 问答：参考文档数量 3～5（更稳、更快）
+          • 若看到 304/缓存问题：按 <b>Ctrl+F5</b> 强刷新<br/>
+          • 若搜索 total=0：先确认入库成功，再检查 index_alias 是否正确
         </div>
       </div>
     </div>
@@ -397,7 +440,9 @@
   }
 
   async function callApi(path, method, bodyObj) {
-    const url = base() + path;
+    // cache-buster to avoid stale cached responses
+    const url = base() + path + (path.includes("?") ? "&" : "?") + "_ts=" + Date.now();
+
     const opt = { method, headers: { "Content-Type": "application/json" } };
     if (bodyObj !== undefined) opt.body = JSON.stringify(bodyObj);
 
@@ -436,9 +481,14 @@
     document.getElementById("sQuery").value = "付款期限";
     document.getElementById("sOwner").value = "user1";
     document.getElementById("sLimit").value = "10";
-    document.getElementById("cQuery").value = "合同里的付款期限是多久？";
+    document.getElementById("sReturnContent").checked = true;
+
+    document.getElementById("cQuestion").value = "合同里的付款期限是多久？";
     document.getElementById("cOwner").value = "user1";
-    document.getElementById("cRef").value = "5";
+    document.getElementById("cTopK").value = "5";
+    document.getElementById("cUseLLM").checked = true;
+    document.getElementById("cIncludeHits").checked = true;
+
     toast("已载入示例");
   }
 
@@ -446,6 +496,82 @@
     return (s ?? "").toString()
       .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
       .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+
+  function renderChatPretty(json, pretty, hint){
+    hint.textContent = `模式：${json.mode || "rag"}（返回 answer / citations / hits）。`;
+
+    const ans = document.createElement("div");
+    ans.className = "answer";
+    ans.innerHTML = `<div class="badge">Answer</div><div style="margin-top:8px;">${escapeHtml(json.answer || "").replaceAll("\n","<br/>")}</div>`;
+    pretty.appendChild(ans);
+
+    if (Array.isArray(json.citations) && json.citations.length){
+      const c = document.createElement("div");
+      c.className = "hit";
+      c.innerHTML = `
+        <div class="hitTop">
+          <div class="hitMeta"><span class="badge">Citations</span></div>
+        </div>
+        <div class="snip">${json.citations.map(x=>`<span class="badge">${escapeHtml(x)}</span>`).join(" ")}</div>
+      `;
+      pretty.appendChild(c);
+    }
+
+    if (Array.isArray(json.hits)){
+      const head = document.createElement("div");
+      head.className = "mini";
+      head.textContent = `Evidence hits: ${json.hits.length}`;
+      pretty.appendChild(head);
+
+      json.hits.forEach((h, idx)=>{
+        const div = document.createElement("div");
+        div.className = "hit";
+        div.innerHTML = `
+          <div class="hitTop">
+            <div class="hitMeta">
+              <span class="badge">#${idx+1}</span>
+              ${h.cite ? `<span class="badge">${escapeHtml(h.cite)}</span>` : ``}
+              ${h.score !== undefined ? `<span class="badge">score: ${Number(h.score).toFixed(3)}</span>` : ``}
+              ${h.owner ? `<span class="badge">owner: ${escapeHtml(h.owner)}</span>` : ``}
+            </div>
+            ${h.doc_id ? `<span class="badge">doc_id: ${escapeHtml(h.doc_id)}</span>` : ``}
+          </div>
+          ${h.path ? `<div class="mini" style="margin-bottom:6px;">path：${escapeHtml(h.path)}</div>` : ``}
+          ${h.snippet ? `<div class="snip">${escapeHtml(h.snippet)}</div>` : `<div class="mini">（无 snippet）</div>`}
+        `;
+        pretty.appendChild(div);
+      });
+    }
+  }
+
+  function renderSearchPretty(json, pretty, hint){
+    const total = json.total ?? (json.hits ? json.hits.length : 0);
+    const hits = Array.isArray(json.hits) ? json.hits : [];
+    hint.textContent = `返回 ${hits.length} 条（总计：${total}）。`;
+
+    if (hits.length === 0){
+      pretty.innerHTML = `<div class="mini">未检索到结果。请先“提交并索引”，或更换关键词。</div>`;
+      return;
+    }
+
+    hits.forEach((h, idx)=>{
+      const div = document.createElement("div");
+      div.className = "hit";
+      div.innerHTML = `
+        <div class="hitTop">
+          <div class="hitMeta">
+            <span class="badge">#${idx+1}</span>
+            <span class="badge">相关度: ${Number(h.score ?? 0).toFixed(3)}</span>
+            ${h.owner ? `<span class="badge">所属: ${escapeHtml(h.owner)}</span>` : ``}
+          </div>
+          ${h.doc_id ? `<span class="badge">doc_id: ${escapeHtml(h.doc_id)}</span>` : ``}
+        </div>
+        ${h.path ? `<div class="mini" style="margin-bottom:6px;">来源：${escapeHtml(h.path)}</div>` : ``}
+        <div class="snip">${escapeHtml(h.snippet ?? "")}</div>
+      `;
+      pretty.appendChild(div);
+    });
   }
 
   function render(json){
@@ -464,35 +590,20 @@
     raw.textContent = (typeof json === "string") ? json : JSON.stringify(json, null, 2);
     pretty.innerHTML = "";
 
-    if (json && typeof json === "object" && json.hits && Array.isArray(json.hits)){
-      const total = json.total ?? json.hits.length;
-      hint.textContent = `返回 ${json.hits.length} 条（总计：${total}）。`;
-      if (json.hits.length === 0){
-        pretty.innerHTML = `<div class="mini">未检索到结果。请先“提交并索引”，或更换关键词。</div>`;
-        return;
-      }
-      json.hits.forEach((h, idx)=>{
-        const div = document.createElement("div");
-        div.className = "hit";
-        div.innerHTML = `
-          <div class="hitTop">
-            <div class="hitMeta">
-              <span class="badge">#${idx+1}</span>
-              <span class="badge">相关度: ${Number(h.score ?? 0).toFixed(3)}</span>
-              ${h.owner ? `<span class="badge">所属: ${escapeHtml(h.owner)}</span>` : ``}
-            </div>
-            ${h.doc_id ? `<span class="badge">doc_id: ${escapeHtml(h.doc_id)}</span>` : ``}
-          </div>
-          ${h.path ? `<div class="mini" style="margin-bottom:6px;">来源：${escapeHtml(h.path)}</div>` : ``}
-          <div class="snip">${escapeHtml(h.snippet ?? "")}</div>
-        `;
-        pretty.appendChild(div);
-      });
+    // ChatResponse: has 'answer' and 'mode'
+    if (json && typeof json === "object" && ("answer" in json) && ("mode" in json)){
+      renderChatPretty(json, pretty, hint);
+      return;
+    }
+
+    // SearchResponse: has 'total' and 'hits'
+    if (json && typeof json === "object" && ("hits" in json) && Array.isArray(json.hits)){
+      renderSearchPretty(json, pretty, hint);
       return;
     }
 
     hint.textContent = "已收到响应（详情见“原始 JSON”）。";
-    pretty.innerHTML = `<div class="mini">如果这是问答结果，后续接入 LLM 可输出自然语言答案与引用。</div>`;
+    pretty.innerHTML = `<div class="mini">已收到响应。请切换到“原始 JSON”查看。</div>`;
   }
 
   async function health(){
@@ -536,7 +647,8 @@
         query: document.getElementById("sQuery").value,
         owner: owner || null,
         size: Number(document.getElementById("sLimit").value || 10),
-        from: 0
+        from: 0,
+        return_content: !!document.getElementById("sReturnContent").checked
       };
       const data = await callApi("/search", "POST", body);
       toast("搜索完成");
@@ -553,12 +665,14 @@
     try{
       const owner = document.getElementById("cOwner").value.trim();
       const body = {
-        query: document.getElementById("cQuery").value,
+        question: document.getElementById("cQuestion").value,
         owner: owner || null,
-        top_k: Number(document.getElementById("cRef").value || 5),
+        top_k: Number(document.getElementById("cTopK").value || 5),
+        use_llm: !!document.getElementById("cUseLLM").checked,
+        include_hits: !!document.getElementById("cIncludeHits").checked
       };
       const data = await callApi("/chat", "POST", body);
-      toast("已返回参考依据");
+      toast("已生成回答");
       render(data);
     }catch(e){
       render(String(e));

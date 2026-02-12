@@ -16,7 +16,7 @@ Run:
 
 from __future__ import annotations
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from .search_api import SearchRequest, search
 
 # LLM client lives in app/llm_client.py (one level up from aiportal/)
-from ..llm_client import get_llm_client, get_llm_settings
+from ..llm_client import get_async_llm_client, get_llm_settings
 
 router = APIRouter(tags=["chat"])
 
@@ -51,7 +51,7 @@ class EvidenceChunk(BaseModel):
 class ChatResponse(BaseModel):
     mode: str
     answer: str
-    citations: List[str] = []
+    citations: List[str] = Field(default_factory=list)
     hits: Optional[List[EvidenceChunk]] = None
 
 
@@ -163,13 +163,13 @@ async def chat(req: ChatRequest):
             hits=[] if req.include_hits else None,
         )
 
-    # 2) LLM call
-    client = get_llm_client()
+    # 2) LLM call (async-compatible client)
+    client = get_async_llm_client()
     settings = get_llm_settings()
     messages = _build_messages(req.question, chunks)
 
     try:
-        resp = client.chat.completions.create(
+        resp = await client.chat.completions.create(
             model=settings["model"],
             messages=messages,
             temperature=settings["temperature"],
