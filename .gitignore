@@ -22,3 +22,5 @@ Thumbs.db
 
 # Database data
 pgdata/
+
+*.docx
